@@ -213,3 +213,45 @@ observations is a concretization along which the image of a program
 when its postcondition map lies above the concretized postconditions, which holds for every program
 at the [base change](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/RRelWRPXDijkstra.lean#L252)
 from state to state with failure.
+
+For probabilistic programs, refinement is taken in the expectation logic of SSProve's `SPComp`. A
+coupling of a concrete and an abstract program [gives a refinement](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/RRelWRPProb.lean#L307),
+and an approximate coupling of grade `ε` gives a
+[refinement up to `ε`](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/RRelWRPProb.lean#L320),
+a lax square with additive slack `ε` on expectations of tests bounded by `1`. At equal heaps and
+equal results, refinement up to `ε` [is](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/RRelWRPUC.lean#L125)
+an approximate coupling of grade `ε`, and one direction of it
+[bounds](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/RRelWRPUC.lean#L106)
+the distinguishing advantage in both directions. A family of such refinements
+([`RefinesFamilyUpTo`](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/RRelWRPUC.lean#L136))
+is a [game hop](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/RRelWRPUC.lean#L165)
+of advantage `ε`, and with a simulator it is an
+[approximate 2-cell](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/RRelWRPUC.lean#L179)
+between protocols of universal composability.
+
+These families are the squares of a `([0, ∞], +)`-graded double category over the Kleisli category
+of `SPComp`, whose [vertical](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPGradedProb.lean#L95)
+and [horizontal](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPGradedProb.lean#L104)
+pasting add grades; a square of grade `ε` is a
+[statistical distance](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPGradedProb.lean#L73)
+of at most `ε`. Robust compilation of a functionality `F` by an implementation `π` up to `ε`, the
+bound `ε` on distinguishing `π` from `F` in every context and for every distinguisher,
+[is](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPGradedProb.lean#L117)
+the square of grade `ε` with `F` on top and `π` at the bottom. Its
+[sequential](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPGradedProb.lean#L122),
+[Kleisli](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPGradedProb.lean#L130)
+and [parallel](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPGradedProb.lean#L154)
+composition are pasting laws of squares. For every monad with a pseudometric on Kleisli morphisms,
+as in the UC monads of CatCrypt-core, the morphisms within distance `ε` form the squares of a
+[graded level](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPGradedInstancesUC.lean#L47),
+and these squares are [symmetric](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPGradedInstancesUC.lean#L60).
+
+A relation of [ParamTransfer](https://github.com/spitters/ParamTransfer) between a concrete and an
+abstract type is a vertical arrow at the level of pure programs: related values give a
+[refinement of `pure` by `pure`](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPParam.lean#L63),
+and functions related by the arrow relation
+[map refinements](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPParam.lean#L72)
+at the relations of their domains to refinements at the relations of their codomains. A
+registered realization of an operation, the square `enc (op x y) = bop (enc x) (enc y)`, is a
+[registered refinement](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPParam.lean#L103)
+of calls, which `wrp_step` uses at a sequencing step.
