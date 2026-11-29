@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" viewBox="0 0 480 300">
+<style>
+text{font-family:"STIX Two Text","Latin Modern Roman","Cambria","Times New Roman",serif;font-size:19px;fill:#1f2328}
+.v{font-style:italic}
+.s{font-size:13px}
+.ln{stroke:#1f2328;fill:none;stroke-width:1.4}
+.dl{stroke:#1f2328;fill:none;stroke-width:1.2}
+.hd{fill:#1f2328;stroke:none}
+.pt{fill:#1f2328}
+</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="hd" d="M0,0 L10,5 L0,10 L2.5,5 z"/></marker></defs>
+<rect width="480" height="300" rx="6" fill="#ffffff"/>
+<circle class="pt" cx="60" cy="40" r="4"/>
+<circle class="pt" cx="240" cy="40" r="4"/>
+<circle class="pt" cx="420" cy="40" r="4"/>
+<circle class="pt" cx="60" cy="150" r="4"/>
+<circle class="pt" cx="240" cy="150" r="4"/>
+<circle class="pt" cx="420" cy="150" r="4"/>
+<circle class="pt" cx="60" cy="260" r="4"/>
+<circle class="pt" cx="240" cy="260" r="4"/>
+<circle class="pt" cx="420" cy="260" r="4"/>
+<line class="ln" x1="72" y1="40" x2="228" y2="40" marker-end="url(#ah)"/>
+<text x="150.0" y="28" text-anchor="middle" class=""><tspan class="v">a</tspan><tspan class="s" dy="5">1</tspan></text>
+<line class="ln" x1="252" y1="40" x2="408" y2="40" marker-end="url(#ah)"/>
+<text x="330.0" y="28" text-anchor="middle" class=""><tspan class="v">a</tspan><tspan class="s" dy="5">2</tspan></text>
+<line class="ln" x1="72" y1="150" x2="228" y2="150" marker-end="url(#ah)"/>
+<text x="150.0" y="138" text-anchor="middle" class=""><tspan class="v">b</tspan><tspan class="s" dy="5">1</tspan></text>
+<line class="ln" x1="252" y1="150" x2="408" y2="150" marker-end="url(#ah)"/>
+<text x="330.0" y="138" text-anchor="middle" class=""><tspan class="v">b</tspan><tspan class="s" dy="5">2</tspan></text>
+<line class="ln" x1="72" y1="260" x2="228" y2="260" marker-end="url(#ah)"/>
+<text x="150.0" y="286" text-anchor="middle" class=""><tspan class="v">c</tspan><tspan class="s" dy="5">1</tspan></text>
+<line class="ln" x1="252" y1="260" x2="408" y2="260" marker-end="url(#ah)"/>
+<text x="330.0" y="286" text-anchor="middle" class=""><tspan class="v">c</tspan><tspan class="s" dy="5">2</tspan></text>
+<line class="ln" x1="60" y1="52" x2="60" y2="138" marker-end="url(#ah)"/>
+<line class="ln" x1="240" y1="52" x2="240" y2="138" marker-end="url(#ah)"/>
+<line class="ln" x1="420" y1="52" x2="420" y2="138" marker-end="url(#ah)"/>
+<text x="150.0" y="103.0" text-anchor="middle" style="font-size:24px">⇓</text>
+<text x="330.0" y="103.0" text-anchor="middle" style="font-size:24px">⇓</text>
+<line class="ln" x1="60" y1="162" x2="60" y2="248" marker-end="url(#ah)"/>
+<line class="ln" x1="240" y1="162" x2="240" y2="248" marker-end="url(#ah)"/>
+<line class="ln" x1="420" y1="162" x2="420" y2="248" marker-end="url(#ah)"/>
+<text x="150.0" y="213.0" text-anchor="middle" style="font-size:24px">⇓</text>
+<text x="330.0" y="213.0" text-anchor="middle" style="font-size:24px">⇓</text>
+</svg>

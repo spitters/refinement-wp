@@ -22,13 +22,7 @@ values. The concretization of a postcondition `Q` along `R`,
 abstract value at which `γ Q` holds. A square has an abstract program `a` on top and a concrete
 program `c` at the bottom:
 
-```math
-\begin{array}{ccc}
-X_a & \xrightarrow{\quad a \quad} & Y_a \\
-{\scriptstyle (\gamma, R)}\big\downarrow & \Downarrow & \big\downarrow{\scriptstyle (\gamma, S)} \\
-X_c & \xrightarrow[\quad c \quad]{} & Y_c
-\end{array}
-```
+<p align="center"><img src="doc/square.svg" alt="A refinement square: a from X_a to Y_a on top, c from X_c to Y_c at the bottom, vertical arrows (γ, R) on the left and (γ, S) on the right, a double arrow in the middle" width="420"></p>
 
 It holds when, for inputs related by `R` and every abstract postcondition `Q`,
 `R x_c x_a ⊓ γ (wp (a x_a) Q) ⊑ wp (c x_c) (γ.post S Q)`. For two programs under a precondition
@@ -40,15 +34,7 @@ such `P` is the [weakest refinement precondition](RefinementWP/WRP.lean#L105) of
 
 ## Pasting
 
-```math
-\begin{array}{ccccc}
-\bullet & \xrightarrow{\; a_1 \;} & \bullet & \xrightarrow{\; a_2 \;} & \bullet \\
-\big\downarrow & \Downarrow & \big\downarrow & \Downarrow & \big\downarrow \\
-\bullet & \xrightarrow{\; b_1 \;} & \bullet & \xrightarrow{\; b_2 \;} & \bullet \\
-\big\downarrow & \Downarrow & \big\downarrow & \Downarrow & \big\downarrow \\
-\bullet & \xrightarrow[\; c_1 \;]{} & \bullet & \xrightarrow[\; c_2 \;]{} & \bullet
-\end{array}
-```
+<p align="center"><img src="doc/pasting.svg" alt="A two-by-two grid of refinement squares: a_1, a_2 on the top row, b_1, b_2 in the middle row, c_1, c_2 on the bottom row" width="480"></p>
 
 Squares paste [vertically](RefinementWP/Compose.lean#L271), along the composite concretization and
 the composite relation, when the outer concretization preserves suprema, and
@@ -87,13 +73,10 @@ arrows form a [thin double category](https://github.com/spitters/CatCrypt-core/b
 whose [squares](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPTransformers.lean#L225)
 are inequalities of transformers:
 
+<p align="center"><img src="doc/transformer-square.svg" alt="A square of predicate transformers: wp a from (Y_a → Pred_a) to (X_a → Pred_a) on top, wp c from (Y_c → Pred_c) to (X_c → Pred_c) at the bottom, conjoints g* on the left and f* on the right, the order ⊑ in the middle" width="590"></p>
+
 ```math
-\begin{array}{ccc}
-(Y_a \to \mathrm{Pred}_a) & \xrightarrow{\quad \mathrm{wp}\, a \quad} & (X_a \to \mathrm{Pred}_a) \\
-{\scriptstyle g^*}\big\downarrow & \sqsubseteq & \big\downarrow{\scriptstyle f^*} \\
-(Y_c \to \mathrm{Pred}_c) & \xrightarrow[\quad \mathrm{wp}\, c \quad]{} & (X_c \to \mathrm{Pred}_c)
-\end{array}
-\qquad\qquad f^* \circ \mathrm{wp}\, a \;\sqsubseteq\; \mathrm{wp}\, c \circ g^*
+f^* \circ \mathrm{wp}\, a \;\sqsubseteq\; \mathrm{wp}\, c \circ g^*
 ```
 
 The weakest precondition is a [thin double functor](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPLevels.lean#L221)
