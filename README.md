@@ -36,11 +36,11 @@ such `P` is the [weakest refinement precondition](RefinementWP/WRP.lean#L105) of
 
 <p align="center"><img src="doc/pasting.svg" alt="A two-by-two grid of refinement squares: a_1, a_2 on the top row, b_1, b_2 in the middle row, c_1, c_2 on the bottom row" width="480"></p>
 
-Squares paste [vertically](RefinementWP/Compose.lean#L271), along the composite concretization and
+Squares paste [vertically](RefinementWP/Compose.lean#L298), along the composite concretization and
 the composite relation, when the outer concretization preserves suprema, and
-[under preconditions](RefinementWP/Compose.lean#L283) when it also preserves binary meets. Every
-[concretization of a state relation](RefinementWP/Compose.lean#L112) preserves suprema. Squares paste
-[horizontally](RefinementWP/Compose.lean#L311) by sequencing when the weakest precondition of the
+[under preconditions](RefinementWP/Compose.lean#L310) when it also preserves binary meets. Every
+[concretization of a state relation](RefinementWP/Compose.lean#L115) preserves suprema. Squares paste
+[horizontally](RefinementWP/Compose.lean#L338) by sequencing when the weakest precondition of the
 abstract sequence is below the composite of the weakest preconditions of its parts. This holds
 when the abstract monad is [exact](RefinementWP/Exact.lean#L46): the weakest preconditions of
 `pure x` and of `x >>= f` are given by equations, not only bounded from below. The monads of `Std.WP` and the monotone predicate
@@ -48,11 +48,11 @@ transformers are exact. In the fibrational setting of Aguirre, Katsumata and Kur
 ([MSCS 32(4), 2022](https://doi.org/10.1017/S0960129522000330), Theorem 6), the lower bounds hold
 for every monad lifting and are equalities exactly when the lifting is Cartesian.
 
-Every program [refines itself](RefinementWP/Compose.lean#L151) along the identity, and a refinement
-[holds under a supremum](RefinementWP/Compose.lean#L250) of preconditions when it holds under each.
-The vertical arrows form a category: the identity is a [left](RefinementWP/Compose.lean#L171) and a
-[right](RefinementWP/Compose.lean#L189) unit, and composition is
-[associative](RefinementWP/Compose.lean#L208) through an outer concretization that preserves suprema
+Every program [refines itself](RefinementWP/Compose.lean#L154) along the identity, and a refinement
+[holds under a supremum](RefinementWP/Compose.lean#L277) of preconditions when it holds under each.
+The vertical arrows form a category: the identity is a [left](RefinementWP/Compose.lean#L174) and a
+[right](RefinementWP/Compose.lean#L216) unit, and composition is
+[associative](RefinementWP/Compose.lean#L235) through an outer concretization that preserves suprema
 and binary meets.
 
 In CatCrypt-core, a [level](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPDouble.lean#L66)
@@ -66,9 +66,9 @@ with a strict weakest precondition, such as quantum channels and relational sema
 ## Squares of predicate transformers
 
 A vertical arrow `f = (γ, R)` acts on postconditions by its
-[conjoint](RefinementWP/Compose.lean#L385) `f* : Q ↦ γ.post R Q`, which
-[preserves suprema](RefinementWP/Compose.lean#L391) when `γ` does and sends composite arrows to
-[composite conjoints](RefinementWP/Compose.lean#L364). Predicate transformers with these vertical
+[conjoint](RefinementWP/Compose.lean#L412) `f* : Q ↦ γ.post R Q`, which
+[preserves suprema](RefinementWP/Compose.lean#L418) when `γ` does and sends composite arrows to
+[composite conjoints](RefinementWP/Compose.lean#L391). Predicate transformers with these vertical
 arrows form a [thin double category](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPTransformers.lean#L275),
 whose [squares](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPTransformers.lean#L225)
 are inequalities of transformers:
@@ -96,7 +96,7 @@ postcondition and decoding the precondition
 
 At the trivial precondition, a refinement is the data refinement of predicate transformers of
 Gardiner and Morgan ([TCS 87, 1991](https://doi.org/10.1016/0304-3975(91)90029-2)), with `γ` as their
-representation transformer ([`refines_top_iff`](RefinementWP/Compose.lean#L134)). When the weakest
+representation transformer ([`refines_top_iff`](RefinementWP/Compose.lean#L137)). When the weakest
 precondition of `c` is that of a step relation, refinement of a partial state transformer by `c` is
 [forward simulation](RefinementWP/WRP.lean#L181) from related states. For a relational semantics,
 the lax squares of relations, which are forward simulations, are
@@ -143,10 +143,16 @@ Lean's [`PredTrans.frameClosure`](RefinementWP/Sep.lean#L549) at separation from
 The tactic [`wrp_vcgen`](RefinementWP/Tactic.lean#L156) states a refinement as a
 [Hoare triple](RefinementWP/Tactic.lean#L73) of the concrete program, with the weakest precondition
 of the abstract program computed from [registered equations](RefinementWP/Tactic.lean#L63), and
-hands it to the toolchain's `vcgen`. The tactic [`wrp_step`](RefinementWP/Step.lean#L207) decomposes a
-refinement of a sequence by [registered refinements](RefinementWP/Step.lean#L98) of its calls,
-reflexivity and [sequencing](RefinementWP/Step.lean#L146), and
-[`wrp_steps`](RefinementWP/Step.lean#L254) repeats it.
+hands it to the toolchain's `vcgen`. The tactic [`wrp_step`](RefinementWP/Step.lean#L226) decomposes a
+refinement of a sequence by [registered refinements](RefinementWP/Step.lean#L101) of its calls,
+reflexivity and [sequencing](RefinementWP/Step.lean#L164), and
+[`wrp_steps`](RefinementWP/Step.lean#L275) repeats it.
+
+Relational compilation in the sense of Rupicola (Pit-Claudel et al.,
+[PLDI 2022](https://doi.org/10.1145/3519939.3523706)) is the same decomposition with the concrete
+program unknown: [`wrp_compile`](RefinementWP/Compile.lean#L253) proves
+`∃ c, Refines P γ eps c a Q` and builds `c` from the [registered compilations](RefinementWP/Compile.lean#L82)
+of the calls of `a`, as in [`compile_dbl_get`](RefinementWP/Compile.lean#L306).
 
 ## Instances
 
