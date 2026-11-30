@@ -36,6 +36,8 @@ into a hypothesis, so that a refinement registered at related arguments applies.
 
 * `Refines.mono`: refinement is antitone in the precondition and monotone in the return
   relation.
+* `Refines.of_wp_le`, `Refines.of_abs_wp_le`: refinement is monotone in the weakest
+  precondition of the concrete program and antitone in that of the abstract program.
 * `Refines.of_pure`: a pure precondition becomes a hypothesis.
 * `Refines.of_call`, `Refines.bind_call`: the rules of a registered refinement, alone and as the
   first part of a sequence.
@@ -115,6 +117,21 @@ theorem Refines.mono (hP : P ⊑ P') (hQ : ∀ cv av, R cv av ⊑ Q cv av)
   apply iSup_le
   intro av
   exact le_iSup_of_le av (meet_mono_left (hQ cv av))
+
+/-- Refinement is monotone in the weakest precondition of the concrete program: a program whose
+    weakest precondition is above that of `c` refines what `c` refines. -/
+theorem Refines.of_wp_le {c' : CProg}
+    (hle : ∀ (Qc : CVal → CPred) (E : CE), wp c Qc E ⊑ wp c' Qc E)
+    (h : Refines P γ eps c a Q) : Refines P γ eps c' a Q :=
+  wrp_intro fun Qa Ea => PartialOrder.rel_trans (wrp_transport h Qa Ea) (hle _ _)
+
+/-- Refinement is antitone in the weakest precondition of the abstract program: what `c`
+    refines, it refines at every abstract program whose weakest precondition is below. -/
+theorem Refines.of_abs_wp_le {a' : AProg}
+    (hle : ∀ (Qa : AVal → APred) (E : AE), wp a' Qa E ⊑ wp a Qa E)
+    (h : Refines P γ eps c a Q) : Refines P γ eps c a' Q :=
+  wrp_intro fun Qa Ea => PartialOrder.rel_trans
+    (meet_mono_right (γ.pred_mono (hle Qa Ea))) (wrp_transport h Qa Ea)
 
 omit [Heyting CPred] in
 /-- A pure precondition becomes a hypothesis of a refinement under `⊤`. -/

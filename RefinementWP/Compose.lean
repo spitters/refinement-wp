@@ -39,6 +39,9 @@ and horizontal pasting along `bind` (compatibility of refinement with sequencing
   functional.
 * `Concretization.id_relComp_eqRel`: the equality relation through the identity concretization
   is a left unit of `relComp`.
+* `Concretization.id_supPreserving`, `Concretization.id_relComp_ofProp_graph`: the identity
+  concretization preserves suprema, and through it the graph of a function composed with a
+  relation is the relation at the function.
 * `Concretization.relComp_eqRel`: the equality relation is a right unit of `relComp` through a
   concretization that is strict and preserves `⊤`.
 * `Concretization.relComp_assoc`: `relComp` is associative, with the composite concretization
@@ -179,6 +182,30 @@ theorem id_relComp_eqRel (Q : CVal → AVal → CPred) :
     rintro rfl
     exact PartialOrder.rel_refl
   · refine PartialOrder.rel_trans ?_ (le_iSup _ cv)
+    exact le_meet _ _ _
+      (PartialOrder.rel_trans (le_top _) (CompleteLattice.top_le_ofProp _ rfl))
+      PartialOrder.rel_refl
+
+/-- The identity concretization preserves suprema. -/
+theorem id_supPreserving : (Concretization.id (APred := CPred)).SupPreserving.{_, v} :=
+  fun _ => PartialOrder.rel_refl
+
+/-- Through the identity concretization, the graph of `f` composed with a relation `R₁` is
+    `R₁` at `f`. -/
+theorem id_relComp_ofProp_graph (f : CVal → BVal) (R₁ : BVal → AVal → Prop) :
+    (Concretization.id (APred := CPred)).relComp
+        (fun c b => CompleteLattice.ofProp (f c = b))
+        (fun b a => CompleteLattice.ofProp (R₁ b a)) =
+      fun c a => CompleteLattice.ofProp (R₁ (f c) a) := by
+  funext cv av
+  apply PartialOrder.rel_antisymm
+  · apply iSup_le
+    intro bv
+    change CompleteLattice.ofProp (f cv = bv) ⊓ CompleteLattice.ofProp (R₁ bv av) ⊑ _
+    rw [CompleteLattice.ofProp_meet_le_eq_imp]
+    rintro rfl
+    exact PartialOrder.rel_refl
+  · refine PartialOrder.rel_trans ?_ (le_iSup _ (f cv))
     exact le_meet _ _ _
       (PartialOrder.rel_trans (le_top _) (CompleteLattice.top_le_ofProp _ rfl))
       PartialOrder.rel_refl
