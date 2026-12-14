@@ -15,10 +15,10 @@ only Lean's standard library. The double categories, which use Mathlib, are in
 ## The refinement square
 
 A vertical arrow `(γ, R)` from an abstract to a concrete level has a
-[concretization](RefinementWP/WRP.lean#L63) `γ`, a monotone map from abstract to concrete
+[concretization](RefinementWP/WRP.lean#L69) `γ`, a monotone map from abstract to concrete
 assertions, a map of exception postconditions, and a relation `R` from concrete to abstract
 values. The concretization of a postcondition `Q` along `R`,
-[`γ.post R Q`](RefinementWP/WRP.lean#L75), holds at a concrete value related by `R` to an
+[`γ.post R Q`](RefinementWP/WRP.lean#L94), holds at a concrete value related by `R` to an
 abstract value at which `γ Q` holds. A square has an abstract program `a` on top and a concrete
 program `c` at the bottom:
 
@@ -26,11 +26,11 @@ program `c` at the bottom:
 
 It holds when, for inputs related by `R` and every abstract postcondition `Q`,
 `R x_c x_a ⊓ γ (wp (a x_a) Q) ⊑ wp (c x_c) (γ.post S Q)`. For two programs under a precondition
-`P`, this inequality is the [refinement](RefinementWP/WRP.lean#L111) of `a` by `c`. The weakest
-such `P` is the [weakest refinement precondition](RefinementWP/WRP.lean#L105) of S. Graf's
+`P`, this inequality is the [refinement](RefinementWP/WRP.lean#L129) of `a` by `c`. The weakest
+such `P` is the [weakest refinement precondition](RefinementWP/WRP.lean#L124) of S. Graf's
 [distillery](https://github.com/sgraf812/distillery), the residual of the meet: a refinement is
-[introduced](RefinementWP/WRP.lean#L120) by checking every abstract postcondition and
-[used](RefinementWP/WRP.lean#L129) by transporting one.
+[introduced](RefinementWP/WRP.lean#L138) by checking every abstract postcondition and
+[used](RefinementWP/WRP.lean#L146) by transporting one.
 
 ## Pasting
 
@@ -98,7 +98,7 @@ At the trivial precondition, a refinement is the data refinement of predicate tr
 Gardiner and Morgan ([TCS 87, 1991](https://doi.org/10.1016/0304-3975(91)90029-2)), with `γ` as their
 representation transformer ([`refines_top_iff`](RefinementWP/Compose.lean#L137)). When the weakest
 precondition of `c` is that of a step relation, refinement of a partial state transformer by `c` is
-[forward simulation](RefinementWP/WRP.lean#L181) from related states. For a relational semantics,
+[forward simulation](RefinementWP/WRP.lean#L197) from related states. For a relational semantics,
 the lax squares of relations, which are forward simulations, are
 [exactly](https://github.com/spitters/CatCrypt-core/blob/main/CatCryptCore/Refinement/WRPRelSemantics.lean#L186)
 the refinement squares of the demonic weakest precondition, by a
@@ -118,25 +118,37 @@ a refinement square.
 ## Separating refinement
 
 When assertions have a separating conjunction `∗` with a right adjoint `-∗`
-([`SepAssertion`](RefinementWP/Sep.lean#L107)), the
-[separating weakest refinement precondition](RefinementWP/Sep.lean#L194) replaces the Heyting
-residual by the magic wand, and [equals](RefinementWP/Sep.lean#L356) the weakest refinement
+([`SepAssertion`](RefinementWP/Sep.lean#L110)), the
+[separating weakest refinement precondition](RefinementWP/Sep.lean#L214) replaces the Heyting
+residual by the magic wand, and [equals](RefinementWP/Sep.lean#L363) the weakest refinement
 precondition where `∗` is the meet. When the weakest precondition of the concrete program frames, a
-refinement [holds beside every disjoint assertion](RefinementWP/Sep.lean#L241). Separating
-refinements [paste vertically](RefinementWP/Sep.lean#L320) when the outer concretization preserves
+refinement [holds beside every disjoint assertion](RefinementWP/Sep.lean#L261). Separating
+refinements [paste vertically](RefinementWP/Sep.lean#L337) when the outer concretization preserves
 suprema and is lax at the inner precondition and oplax at the inner return relation with respect
 to `∗`.
 
-The [frame closure](RefinementWP/Sep.lean#L410) of a weakest precondition is the frame-quantified
+The [frame closure](RefinementWP/Sep.lean#L413) of a weakest precondition is the frame-quantified
 triple of Birkedal, Reus, Schwinghammer and Yang
 ([ICALP 2008](https://doi.org/10.1007/978-3-540-70583-3_29), Definition 1): `P` entails it at `Q`
-[exactly when](RefinementWP/Sep.lean#L417) `P ∗ F` entails `wp c (Q ∗ F)` for every frame `F`.
-Every program [frames](RefinementWP/Sep.lean#L435) at the frame closure, so separating refinement
-at the frame closure [needs no hypothesis](RefinementWP/Sep.lean#L459) on the program. A local
-transformer below the weakest precondition is [below the frame closure](RefinementWP/Sep.lean#L441),
+[exactly when](RefinementWP/Sep.lean#L420) `P ∗ F` entails `wp c (Q ∗ F)` for every frame `F`.
+Every program [frames](RefinementWP/Sep.lean#L438) at the frame closure, so separating refinement
+at the frame closure [needs no hypothesis](RefinementWP/Sep.lean#L462) on the program. A local
+transformer below the weakest precondition is [below the frame closure](RefinementWP/Sep.lean#L444),
 the order-theoretic form, for one program, of the universal property of Li, Doenges and Azevedo de
 Amorim ([arXiv:2611.08685](https://arxiv.org/abs/2611.08685), Theorem 6.11). The frame closure is
-Lean's [`PredTrans.frameClosure`](RefinementWP/Sep.lean#L549) at separation from a frame.
+Lean's [`PredTrans.frameClosure`](RefinementWP/Sep.lean#L552) at separation from a frame.
+
+Both preconditions are instances of [one definition](RefinementWP/Frame.lean#L72) over a
+[concretization that carries its frame operator](RefinementWP/Frame.lean#L53): a map from abstract
+to concrete assertions, a frame operator and its residual. The weakest refinement precondition takes
+the meet and the Heyting implication ([`Concretization.frame`](RefinementWP/WRP.lean#L81)), the
+separating one takes `∗` and `-∗` ([`FConc.ofSep`](RefinementWP/Sep.lean#L185)), and the rules
+above are derived once for both. Introduction and [sequencing](RefinementWP/Frame.lean#L151) hold for
+every frame operator with a residual, the [frame rule](RefinementWP/Frame.lean#L165) for every
+separating one, and [vertical pasting](RefinementWP/Frame.lean#L212) allows a different frame
+operator at each level. Two frame operators on the same assertions are
+[compared](RefinementWP/Frame.lean#L180) by comparing them at the precondition and at the
+postcondition, in opposite directions.
 
 ## Proving refinements
 
