@@ -5,6 +5,7 @@ Authors: CatCrypt Contributors
 -/
 module
 
+public import RefinementWP.Frame
 public import RefinementWP.WRP
 public import RefinementWP.Compose
 public import RefinementWP.Classes
@@ -19,8 +20,10 @@ public import RefinementWP.Compile
 /-!
 # refinement-wp
 
-The root of the package: the weakest refinement precondition `RefinementWP.wrp` and its
-refinement judgement `RefinementWP.Refines` (`RefinementWP.WRP`), their composition
+The root of the package: the generic weakest refinement precondition `RefinementWP.gwrpOf` over a
+concretization with a frame operator (`RefinementWP.Frame`), the weakest refinement precondition
+`RefinementWP.wrp`, its instance at the meet, and its refinement judgement `RefinementWP.Refines`
+(`RefinementWP.WRP`), their composition
 (`RefinementWP.Compose`, `RefinementWP.Classes`), concretizations with an abstraction or a
 right adjoint (`RefinementWP.Galois`), monads whose weakest precondition is exact at `pure` and
 bind (`RefinementWP.Exact`), the tactic `wrp_vcgen` (`RefinementWP.Tactic`), the closing

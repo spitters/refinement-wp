@@ -125,7 +125,7 @@ theorem post_prop_eq_exists (γ : Concretization Prop APred)
     (Q : CVal → AVal → Prop) (Qa : AVal → APred) :
     γ.post Q Qa = fun cv => ∃ av, Q cv av ∧ γ.pred (Qa av) := by
   funext cv
-  simp only [post, iSup_prop_eq_exists, meet_prop_eq_and]
+  simp only [post, Concretization.frame, FConc.post, iSup_prop_eq_exists, meet_prop_eq_and]
 
 end Concretization
 

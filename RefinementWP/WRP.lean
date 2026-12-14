@@ -6,6 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import Std.WP
+public import RefinementWP.Frame
 
 /-!
 # The weakest refinement precondition `wrp`
@@ -26,16 +27,21 @@ concretized by `γ` and met with `P`, entails the corresponding `wp` fact of the
 `c`, with return values related by `Q`. At `P = ⊤` it is the lax square
 `γ ∘ wp a ≤ wp c ∘ γ.post Q` of data refinement by forward simulation.
 
+`wrp` is the generic weakest refinement precondition `gwrpOf` of `RefinementWP.Frame` at the
+frame `Concretization.frame` of `γ`, whose frame operator is the meet and whose residual is the
+Heyting implication; its introduction and elimination rules are those of `gwrpOf`.
+
 The abstract programs of the comparison are monotone predicate transformers on state
 predicates (`MonoPT`), the standard construction of the refinement calculus; a failure is the
 transformer with value `False`, so its weakest precondition is `⊥`.
 
 ## Main definitions
 
-* `Concretization`: a monotone map from abstract to concrete assertions; `Concretization.post`,
+* `Concretization`: a monotone map from abstract to concrete assertions; `Concretization.frame`,
+  its frame with the meet and the Heyting implication; `Concretization.post`,
   the concrete postcondition of a return relation and an abstract postcondition;
   `Concretization.ofStateRel`, the concretization of a state relation.
-* `wrp`: the weakest refinement precondition; `Refines P γ eps c a Q`: `P ⊑ wrp γ eps c a Q`.
+* `wrp`: the weakest refinement precondition, `gwrpOf` at `Concretization.frame`; `Refines P γ eps c a Q`: `P ⊑ wrp γ eps c a Q`.
 * `MonoPT`: monotone predicate transformers on state predicates, with their `WP` instance.
 * `optD f`: the `MonoPT` program of a partial state transformer `f`.
 
@@ -70,18 +76,31 @@ namespace Concretization
 
 variable {CPred APred : Type w} [Assertion CPred] [Assertion APred]
 
+/-- The frame of a concretization: the concretization map, the meet as frame operator and the
+    Heyting implication as its residual. -/
+noncomputable def frame (γ : Concretization CPred APred) : FConc CPred APred := ⟨γ.pred, meet, himp⟩
+
+/-- The introduction law of the residual holds for the frame of a concretization. -/
+theorem frame_intro (γ : Concretization CPred APred) : γ.frame.Intro :=
+  fun h => le_himp_of_meet_le_left (PartialOrder.rel_trans meet_le_comm h)
+
+/-- The elimination law of the residual holds for the frame of a concretization over a Heyting
+    algebra of concrete assertions. -/
+theorem frame_elim [Heyting CPred] (γ : Concretization CPred APred) : γ.frame.Elim :=
+  fun h => meet_le_of_le_himp h
+
 /-- The concrete postcondition of the return relation `Q` and the abstract postcondition `Qa`:
     at `cv` it is the supremum over `av` of `Q cv av` met with the concretization of `Qa av`. -/
 noncomputable def post (γ : Concretization CPred APred) {CVal AVal : Type v}
     (Q : CVal → AVal → CPred) (Qa : AVal → APred) : CVal → CPred :=
-  fun cv => iSup fun av => meet (Q cv av) (γ.pred (Qa av))
+  γ.frame.post Q Qa
 
 /-- The concrete postcondition over state predicates, pointwise. -/
 theorem post_apply {σ : Type} {APred' : Type} [Assertion APred']
     (γ : Concretization (σ → Prop) APred') {CVal AVal : Type}
     (Q : CVal → AVal → σ → Prop) (Qa : AVal → APred') (cv : CVal) (s : σ) :
     γ.post Q Qa cv s ↔ ∃ av, Q cv av s ∧ γ.pred (Qa av) s := by
-  simp only [post, iSup_apply, iSup_prop_eq_exists, meet_apply, meet_prop_eq_and]
+  simp only [post, frame, FConc.post, iSup_apply, iSup_prop_eq_exists, meet_apply, meet_prop_eq_and]
 
 /-- The concretization of a state relation `SR`: a concrete state satisfies the image of `P`
     when it is `SR`-related to an abstract state satisfying `P`. -/
@@ -104,8 +123,7 @@ variable {CProg AProg : Type u} {CVal AVal : Type v} {CPred APred : Type w} {CE 
     the exception map `eps` to a `wp` fact of the concrete program `c`. -/
 noncomputable def wrp (γ : Concretization CPred APred) (eps : AE → CE) (c : CProg) (a : AProg)
     (Q : CVal → AVal → CPred) : CPred :=
-  iInf fun Qa : AVal → APred => iInf fun Ea : AE =>
-    himp (γ.pred (wp a Qa Ea)) (wp c (γ.post Q Qa) (eps Ea))
+  gwrpOf γ.frame (fun R Ea => wp c R (eps Ea)) (wp a) Q
 
 /-- Refinement under the precondition `P`: `P` entails the weakest refinement precondition. -/
 def Refines (P : CPred) (γ : Concretization CPred APred) (eps : AE → CE) (c : CProg)
@@ -121,16 +139,14 @@ theorem wrp_intro
     (h : ∀ (Qa : AVal → APred) (Ea : AE),
       meet P (γ.pred (wp a Qa Ea)) ⊑ wp c (γ.post Q Qa) (eps Ea)) :
     P ⊑ wrp γ eps c a Q :=
-  le_iInf _ _ fun Qa => le_iInf _ _ fun Ea =>
-    le_himp_of_meet_le_left (PartialOrder.rel_trans meet_le_comm (h Qa Ea))
+  gwrpOf_intro γ.frame_intro h
 
 /-- Elimination rule of `wrp` (transport): under `P ⊑ wrp …`, each `wp` fact of the abstract
     program, concretized and met with `P`, entails the corresponding concrete `wp` fact. -/
 theorem wrp_transport [Heyting CPred] (h : P ⊑ wrp γ eps c a Q)
     (Qa : AVal → APred) (Ea : AE) :
     meet P (γ.pred (wp a Qa Ea)) ⊑ wp c (γ.post Q Qa) (eps Ea) :=
-  meet_le_of_le_himp
-    (PartialOrder.rel_trans h (PartialOrder.rel_trans (iInf_le _ Qa) (iInf_le _ Ea)))
+  gwrpOf_transport γ.frame_elim h Qa Ea
 
 end WRPDef
 

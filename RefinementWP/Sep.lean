@@ -44,7 +44,10 @@ with exception postconditions not framed, the two closures are equal (`fwp_eq_fr
 * `SepAssertion`: a separating conjunction and a wand on an `Assertion` lattice, with
   monotonicity, symmetry, associativity and the adjunction.
 * `SepAssertion.ofHeyting`: the meet and the Heyting implication of a Heyting assertion lattice.
-* `swrp`, with its postcondition `swrpPost`; `swrpRelComp`, the composite return relation.
+* `FConc.ofSep`: the frame concretization of a map `γ` with the separating conjunction and the
+  wand; it satisfies the laws of a separating frame (`FConc.ofSep_isSep`).
+* `swrp`, with its postcondition `swrpPost`; `swrpRelComp`, the composite return relation. They
+  are `gwrpOf`, `FConc.post` and `FConc.relComp` at `FConc.ofSep`.
 * `fwp`: the frame closure of a weakest precondition; `framedWP` and `framedWPMonad`, the frame
   closure as a `WP` interpretation and as a `WPMonad`.
 * `SepAssertionUnit`: a separating conjunction with a unit; `SepAssertionUnit.ofHeyting`, the
@@ -62,7 +65,7 @@ with exception postconditions not framed, the two closures are equal (`fwp_eq_fr
 * `swrp_vcomp`: vertical pasting. The outer concretization is monotone, preserves suprema over
   the abstract return values, is lax monoidal at the inner precondition and oplax monoidal at
   the inner return relation.
-* `swrp_eq_wrp`, `swrp_ofHeyting_eq_wrp`: where `∗` is the meet, `swrp` is `wrp`.
+* `swrp_eq_wrp`: where `∗` is the meet, `swrp` is `wrp`.
 * `le_fwp_iff`, `fwp_monotone`, `fwp_frame`, `le_fwp_pure`, `fwp_bind_le`: the frame closure is
   monotone, frames every resource, and satisfies the lax return and bind laws.
 * `le_fwp_of_frames`: a transformer below the weakest precondition that frames every resource is
@@ -140,14 +143,14 @@ theorem sep_right_comm : sep (sep p q) r ⊑ sep (sep p r) q :=
   rel_trans sep_assoc_le <| rel_trans (sep_mono_right sep_symm) le_sep_assoc
 
 /-- The separating conjunction preserves suprema in its left argument. -/
-theorem iSup_sep_le {ι : Sort u} (f : ι → Ω) :
+theorem iSup_sep_left_le {ι : Sort u} (f : ι → Ω) :
     sep (iSup f) q ⊑ iSup fun i => sep (f i) q :=
   le_wand_iff.1 <| iSup_le _ _ fun i => le_wand_iff.2 (le_iSup (fun i => sep (f i) q) i)
 
 /-- The separating conjunction preserves suprema in its right argument. -/
 theorem sep_iSup_le {ι : Sort u} (f : ι → Ω) :
     sep p (iSup f) ⊑ iSup fun i => sep p (f i) :=
-  rel_trans sep_symm <| rel_trans (iSup_sep_le f) <|
+  rel_trans sep_symm <| rel_trans (iSup_sep_left_le f) <|
     iSup_le _ _ fun i => rel_trans sep_symm (le_iSup (fun i => sep p (f i)) i)
 
 /-- Where the separating conjunction is the meet, the wand is the Heyting implication. -/
@@ -175,6 +178,23 @@ end SepAssertion
 
 open SepAssertion
 
+/-! ## The frame concretization of a separating conjunction -/
+
+/-- The frame concretization of `γ : A → Ω` whose frame operator is the separating conjunction
+and whose residual is the wand. -/
+def FConc.ofSep {Ω : Type w} {A : Type w'} [Assertion Ω] [SepAssertion Ω] (γ : A → Ω) :
+    FConc Ω A :=
+  ⟨γ, SepAssertion.sep, SepAssertion.wand⟩
+
+/-- The frame concretization of a separating conjunction satisfies the laws of a separating
+frame. -/
+theorem FConc.ofSep_isSep {Ω : Type w} {A : Type w'} [Assertion Ω] [SepAssertion Ω]
+    (γ : A → Ω) : (FConc.ofSep γ).IsSep where
+  residual := le_wand_iff
+  mono := sep_mono
+  symm := sep_symm
+  assoc := sep_assoc_le
+
 /-! ## Definition -/
 
 section Generic
@@ -186,15 +206,14 @@ variable {CProg : Type u} {CVal : Type v} {AVal : Type v'} {Ω : Type w} {A : Ty
 /-- The concrete postcondition of the return relation `Q` and the abstract postcondition `Qa`:
 at `v` it is the supremum over `w` of `Q v w` separated from `γ (Qa w)`. -/
 noncomputable def swrpPost (γ : A → Ω) (Q : CVal → AVal → Ω) (Qa : AVal → A) : CVal → Ω :=
-  fun v => iSup fun w => sep (Q v w) (γ (Qa w))
+  (FConc.ofSep γ).post Q Qa
 
 /-- The separating weakest refinement precondition: the resource that turns each weakest
 precondition of the abstract transformer `a`, seen through `γ`, into a weakest precondition of
 the concrete program `c`, with exception postconditions mapped by `eps`. -/
 noncomputable def swrp (γ : A → Ω) (eps : AE → CE) (c : CProg) (a : (AVal → A) → AE → A)
     (Q : CVal → AVal → Ω) : Ω :=
-  iInf fun Qa : AVal → A => iInf fun Ea : AE =>
-    wand (γ (a Qa Ea)) (wp c (swrpPost γ Q Qa) (eps Ea))
+  gwrpOf (FConc.ofSep γ) (fun R Ea => wp c R (eps Ea)) a Q
 
 variable {γ : A → Ω} {eps eps' : AE → CE} {c : CProg} {a a' : (AVal → A) → AE → A}
   {Q Q' : CVal → AVal → Ω} {P : Ω}
@@ -206,13 +225,15 @@ precondition entails the concrete precondition. -/
 theorem swrp_intro
     (h : ∀ Qa Ea, sep P (γ (a Qa Ea)) ⊑ wp c (swrpPost γ Q Qa) (eps Ea)) :
     P ⊑ swrp γ eps c a Q :=
-  le_iInf _ _ fun Qa => le_iInf _ _ fun Ea => le_wand_iff.2 (h Qa Ea)
+  gwrpOf_intro (γ := FConc.ofSep γ) (W := fun R Ea => wp c R (eps Ea))
+    (fun h => le_wand_iff.2 h) h
 
 /-- Transport: under `P ⊑ swrp`, each concretized abstract precondition separated from `P`
 entails the concrete precondition. -/
 theorem swrp_transport (h : P ⊑ swrp γ eps c a Q) (Qa : AVal → A) (Ea : AE) :
     sep P (γ (a Qa Ea)) ⊑ wp c (swrpPost γ Q Qa) (eps Ea) :=
-  le_wand_iff.1 (rel_trans h (rel_trans (iInf_le _ Qa) (iInf_le _ Ea)))
+  gwrpOf_transport (γ := FConc.ofSep γ) (W := fun R Ea => wp c R (eps Ea))
+    (fun h => le_wand_iff.1 h) h Qa Ea
 
 /-- Transport to a triple of the concrete program. -/
 theorem swrp_transport_triple (h : P ⊑ swrp γ eps c a Q) {P' : Ω} {Qa : AVal → A} {Ea : AE}
@@ -224,9 +245,8 @@ theorem swrp_transport_triple (h : P ⊑ swrp γ eps c a Q) {P' : Ω} {Qa : AVal
 /-- Consequence in the return relation. -/
 theorem swrp_mono (hQ : ∀ v w, Q v w ⊑ Q' v w) :
     swrp γ eps c a Q ⊑ swrp γ eps c a Q' :=
-  swrp_intro fun Qa Ea => rel_trans (swrp_transport rel_refl Qa Ea) <|
-    WP.wp_monotone_post fun v => iSup_le _ _ fun w =>
-      rel_trans (sep_mono_left (hQ v w)) (le_iSup (fun w => sep (Q' v w) (γ (Qa w))) w)
+  gwrpOf_mono (γ := FConc.ofSep γ) (W := fun R Ea => wp c R (eps Ea))
+    (FConc.ofSep_isSep γ).residual sep_mono_left (fun _ h => WP.wp_monotone_post h) hQ
 
 /-- Consequence in the abstract transformer, seen through `γ`. -/
 theorem swrp_mono_abstract (ha : ∀ Qa Ea, γ (a' Qa Ea) ⊑ γ (a Qa Ea)) :
@@ -241,10 +261,9 @@ the weakest precondition of `c` frames it and takes the exception map `eps` to `
 theorem swrp_frame {F : Ω}
     (hF : ∀ R Ea, sep (wp c R (eps Ea)) F ⊑ wp c (fun v => sep (R v) F) (eps' Ea)) :
     sep (swrp γ eps c a Q) F ⊑ swrp γ eps' c a (fun v w => sep (Q v w) F) :=
-  swrp_intro fun Qa Ea => rel_trans sep_right_comm <|
-    rel_trans (sep_mono_left (swrp_transport rel_refl Qa Ea)) <| rel_trans (hF _ Ea) <|
-      WP.wp_monotone_post fun v => rel_trans (iSup_sep_le _) <| iSup_le _ _ fun w =>
-        rel_trans sep_right_comm (le_iSup (fun w => sep (sep (Q v w) F) (γ (Qa w))) w)
+  gwrpOf_frame (γ := FConc.ofSep γ) (W := fun R Ea => wp c R (eps Ea))
+    (W' := fun R Ea => wp c R (eps' Ea)) (FConc.ofSep_isSep γ)
+    (fun _ h => WP.wp_monotone_post h) hF
 
 /-- Frame in the concretization: a refinement along `γ` is one along `γ` separated from a
 resource that the weakest precondition of `c` frames. -/
@@ -253,7 +272,7 @@ theorem swrp_frame_conc {F : Ω}
     swrp γ eps c a Q ⊑ swrp (fun x => sep (γ x) F) eps' c a Q :=
   swrp_intro fun Qa Ea => rel_trans le_sep_assoc <|
     rel_trans (sep_mono_left (swrp_transport rel_refl Qa Ea)) <| rel_trans (hF _ Ea) <|
-      WP.wp_monotone_post fun v => rel_trans (iSup_sep_le _) <| iSup_le _ _ fun w =>
+      WP.wp_monotone_post fun v => rel_trans (iSup_sep_left_le _) <| iSup_le _ _ fun w =>
         rel_trans sep_assoc_le (le_iSup (fun w => sep (Q v w) (sep (γ (Qa w)) F)) w)
 
 end Generic
@@ -270,9 +289,8 @@ variable {m : Type v → Type u} [Monad m] {Ω : Type w} {A : Type w'} {CE : Typ
 /-- The return of related values refines the return. -/
 theorem swrp_pure {Q : α → β → Ω} (v : α) (w : β) :
     Q v w ⊑ swrp γ eps (pure v : m α) (fun Qa _ => Qa w) Q :=
-  swrp_intro fun Qa Ea =>
-    rel_trans (le_iSup (fun w => sep (Q v w) (γ (Qa w))) w)
-      (WPMonad.pure_le_wp_pure v (swrpPost γ Q Qa) (eps Ea))
+  gwrpOf_pure (γ := FConc.ofSep γ) (W := fun R Ea => wp (pure v : m α) R (eps Ea))
+    (fun h => le_wand_iff.2 h) v w (fun R Ea => WPMonad.pure_le_wp_pure v R (eps Ea))
 
 variable {c : m α} {f : α → m α'} {a : (β → A) → AE → A} {g : β → (β' → A) → AE → A}
   {ab : (β' → A) → AE → A} {R : α' → β' → Ω}
@@ -282,11 +300,10 @@ refines the sequence, when the abstract sequence `ab` is below the composite of 
 seen through `γ`. -/
 theorem swrp_bind (hab : ∀ Qb Ea, γ (ab Qb Ea) ⊑ γ (a (fun w => g w Qb Ea) Ea)) :
     swrp γ eps c a (fun v w => swrp γ eps (f v) (g w) R) ⊑ swrp γ eps (c >>= f) ab R :=
-  swrp_intro fun Qb Ea => rel_trans (sep_mono_right (hab Qb Ea)) <|
-    rel_trans (swrp_transport rel_refl _ Ea) <|
-      rel_trans (WP.wp_monotone_post fun _ => iSup_le _ _ fun _ =>
-          swrp_transport rel_refl Qb Ea)
-        (WPMonad.bind_le_wp_bind c f _ _)
+  gwrpOf_bind (γ := FConc.ofSep γ) (W := fun R Ea => wp c R (eps Ea))
+    (Wf := fun v R Ea => wp (f v) R (eps Ea)) (Wcf := fun R Ea => wp (c >>= f) R (eps Ea))
+    (FConc.ofSep_isSep γ).residual sep_mono_right (fun _ h => WP.wp_monotone_post h)
+    (fun S Ea => WPMonad.bind_le_wp_bind c f S (eps Ea)) hab
 
 /-- Sequencing with an intermediate return relation. -/
 theorem swrp_bind_rule {P : Ω} {Q : α → β → Ω}
@@ -309,7 +326,7 @@ variable {CProg : Type u} {BProg : Type u'} {CVal : Type v} {BVal : Type v'} {AV
 supremum over `w` of `Q₂ v w` separated from `γ₂ (Q₁ w x)`. -/
 noncomputable def swrpRelComp (γ₂ : B → Ω) (Q₂ : CVal → BVal → Ω) (Q₁ : BVal → AVal → B) :
     CVal → AVal → Ω :=
-  fun v x => iSup fun w => sep (Q₂ v w) (γ₂ (Q₁ w x))
+  (FConc.ofSep γ₂).relComp Q₂ Q₁
 
 variable [Assertion B] [SepAssertion B] [Assertion CE] [Assertion BE]
   [WP CProg CVal Ω CE] [WP BProg BVal B BE]
@@ -326,20 +343,10 @@ theorem swrp_vcomp {γ₂ : B → Ω} {γ₁ : A → B} {eps₂ : BE → CE} {ep
     (hoplax : ∀ w x y, γ₂ (sep (Q₁ w x) (γ₁ y)) ⊑ sep (γ₂ (Q₁ w x)) (γ₂ (γ₁ y)))
     (h₁ : P₁ ⊑ swrp γ₁ eps₁ b a Q₁) (h₂ : P₂ ⊑ swrp γ₂ eps₂ c (wp b) Q₂) :
     sep P₂ (γ₂ P₁) ⊑
-      swrp (fun y => γ₂ (γ₁ y)) (fun e => eps₂ (eps₁ e)) c a (swrpRelComp γ₂ Q₂ Q₁) := by
-  apply swrp_intro
-  intro Qa Ea
-  -- The inner precondition moves inside `γ₂`, where the inner refinement applies.
-  refine rel_trans sep_assoc_le <|
-    rel_trans (sep_mono_right (rel_trans (hlax _) (hmono (swrp_transport h₁ Qa Ea)))) ?_
-  refine rel_trans (swrp_transport h₂ _ _) (WP.wp_monotone_post fun v => ?_)
-  -- The inner return relation moves out of `γ₂`.
-  refine iSup_le _ _ fun w => ?_
-  refine rel_trans (sep_mono_right (hsup _)) <| rel_trans (sep_iSup_le _) ?_
-  refine iSup_le _ _ fun x => ?_
-  refine rel_trans (sep_mono_right (hoplax w x (Qa x))) <| rel_trans le_sep_assoc ?_
-  exact rel_trans (sep_mono_left (le_iSup (fun w => sep (Q₂ v w) (γ₂ (Q₁ w x))) w))
-    (le_iSup (fun x => sep (swrpRelComp γ₂ Q₂ Q₁ v x) (γ₂ (γ₁ (Qa x)))) x)
+      swrp (fun y => γ₂ (γ₁ y)) (fun e => eps₂ (eps₁ e)) c a (swrpRelComp γ₂ Q₂ Q₁) :=
+  gwrpOf_vcomp (γ₂ := FConc.ofSep γ₂) (γ₁ := FConc.ofSep γ₁) (W₂ := fun R e => wp c R (eps₂ e))
+    (W₁ := wp b) (eps₁ := eps₁) (FConc.ofSep_isSep γ₂) (FConc.ofSep_isSep γ₁).residual
+    (fun _ h => WP.wp_monotone_post h) hmono hsup hlax hoplax h₁ h₂
 
 end Pasting
 
@@ -357,17 +364,13 @@ theorem swrp_eq_wrp [SepAssertion CPred] (hsep : ∀ p q : CPred, sep p q = meet
     (γ : Concretization CPred APred) (eps : AE → CE) (c : CProg) (a : AProg)
     (Q : CVal → AVal → CPred) :
     swrp γ.pred eps c (wp a) Q = wrp γ eps c a Q := by
-  simp only [swrp, wrp, wand_eq_himp hsep]
-  unfold swrpPost Concretization.post
-  simp only [hsep]
+  have h : FConc.ofSep γ.pred = γ.frame := by
+    simp only [FConc.ofSep, Concretization.frame, FConc.mk.injEq, true_and]
+    exact ⟨funext fun p => funext (hsep p), funext fun q => funext (wand_eq_himp hsep q)⟩
+  unfold swrp wrp
+  rw [h]
 
 attribute [local instance] SepAssertion.ofHeyting
-
-/-- At the meet of a Heyting assertion lattice, `swrp` is `wrp`. -/
-theorem swrp_ofHeyting_eq_wrp [Heyting CPred] (γ : Concretization CPred APred)
-    (eps : AE → CE) (c : CProg) (a : AProg) (Q : CVal → AVal → CPred) :
-    swrp γ.pred eps c (wp a) Q = wrp γ eps c a Q :=
-  swrp_eq_wrp (fun _ _ => rfl) γ eps c a Q
 
 /-- A functional state relation satisfies the four hypotheses of `swrp_vcomp`. -/
 example {σ τ ρ α β δ : Type} {SR : σ → τ → Prop}

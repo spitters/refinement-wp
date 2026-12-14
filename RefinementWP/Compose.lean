@@ -419,7 +419,7 @@ theorem conjoint_supPreserving.{v'} [Heyting CPred] {γ : Concretization CPred A
     {CVal AVal : Type v} (R : CVal → AVal → CPred) (hγ : γ.SupPreserving.{_, v'}) :
     (γ.conjoint R).SupPreserving.{_, v'} := by
   intro ι Q cv
-  simp only [conjoint, post, iSup_apply]
+  simp only [conjoint, post, Concretization.frame, FConc.post, iSup_apply]
   apply iSup_le
   intro av
   refine PartialOrder.rel_trans (meet_mono_right (hγ _)) ?_
