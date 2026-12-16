@@ -163,8 +163,7 @@ structure MonoPT (A B : Type) where
 /-- The weakest precondition of a `MonoPT` is its transformer; the exception postcondition is
     trivial. -/
 instance MonoPT.instWP (A B : Type) : WP (MonoPT A B) B (A → Prop) Unit where
-  wpTrans x := ⟨fun Q _ => x.trans Q⟩
-  wp_trans_monotone x := fun Q Q' _ _ _ hQ => x.mono Q Q' hQ
+  trans x := PredTrans.mk (fun Q _ => x.trans Q) (fun hQ _ => x.mono _ _ hQ)
 
 /-- The `MonoPT` program of a partial state transformer `f`: it establishes `Q` at `a` when
     `f a = some p` and `Q p.1 p.2`, and nothing when `f a = none`. -/
@@ -182,7 +181,10 @@ theorem wp_optD_apply {A B : Type} (f : A → Option (B × A)) (Q : B → A → 
     (a : A) :
     wp (optD f) Q E a = match f a with
       | some p => Q p.1 p.2
-      | none => False := rfl
+      | none => False := by
+  show (PredTrans.mk _ _).apply Q E a = _
+  rw [PredTrans.apply_mk]
+  rfl
 
 /-! ## Refinement of a partial state transformer is forward simulation -/
 

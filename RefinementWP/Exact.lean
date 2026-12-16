@@ -62,17 +62,30 @@ instance MonoPT.instLawfulMonad (A : Type) : LawfulMonad (MonoPT A) :=
   LawfulMonad.mk' _ (id_map := fun _ => rfl) (pure_bind := fun _ _ => rfl)
     (bind_assoc := fun _ _ _ => rfl)
 
+/-- The weakest precondition of a monotone predicate transformer is its transformer. -/
+theorem MonoPT.wp_apply_eq {A α : Type} (x : MonoPT A α) (Q : α → A → Prop) (E : Unit) :
+    wp x Q E = x.trans Q := by
+  simp only [WP.wp, WP.trans, PredTrans.apply_mk]
+
 /-- The weakest precondition of monotone predicate transformers is sound for `pure` and
     `bind`. -/
 instance MonoPT.instWPMonad (A : Type) : WPMonad (MonoPT A) (A → Prop) Unit where
   toWP α := MonoPT.instWP A α
-  pure_le_wp_pure _ _ _ := PartialOrder.rel_refl
-  bind_le_wp_bind _ _ _ _ := PartialOrder.rel_refl
+  pure_le_wp_pure _ _ _ := by
+    simp only [MonoPT.wp_apply_eq]
+    exact PartialOrder.rel_refl
+  bind_le_wp_bind _ _ _ _ := by
+    simp only [MonoPT.wp_apply_eq]
+    exact PartialOrder.rel_refl
 
 /-- Monotone predicate transformers are exact. -/
 instance MonoPT.instWPMonadExact (A : Type) : WPMonadExact (MonoPT A) where
-  wp_pure_le _ _ _ := PartialOrder.rel_refl
-  wp_bind_le _ _ _ _ := PartialOrder.rel_refl
+  wp_pure_le _ _ _ := by
+    simp only [MonoPT.wp_apply_eq]
+    exact PartialOrder.rel_refl
+  wp_bind_le _ _ _ _ := by
+    simp only [MonoPT.wp_apply_eq]
+    exact PartialOrder.rel_refl
 
 namespace WPMonadExact
 
@@ -96,26 +109,36 @@ end Equations
 
 /-- `Id` is exact. -/
 instance instId : WPMonadExact Id.{v} where
-  wp_pure_le _ _ _ := PartialOrder.rel_refl
-  wp_bind_le _ _ _ _ := PartialOrder.rel_refl
+  wp_pure_le _ _ _ := by
+    simp only [WP.wp, WP.trans, PredTrans.apply_mk] <;> exact PartialOrder.rel_refl
+  wp_bind_le _ _ _ _ := by
+    simp only [WP.wp, WP.trans, PredTrans.apply_mk] <;> exact PartialOrder.rel_refl
 
 /-- `Option` is exact. -/
 instance instOption : WPMonadExact Option.{v} where
-  wp_pure_le _ _ _ := PartialOrder.rel_refl
-  wp_bind_le x _ _ _ := by cases x <;> exact PartialOrder.rel_refl
+  wp_pure_le _ _ _ := by
+    simp only [WP.wp, WP.trans, PredTrans.apply_mk] <;> exact PartialOrder.rel_refl
+  wp_bind_le x _ _ _ := by
+    simp only [WP.wp, WP.trans, PredTrans.apply_mk]
+    cases x <;> exact id
 
 /-- `Except ε` is exact. -/
 instance instExcept {ε : Type v} : WPMonadExact (Except.{v, v} ε) where
-  wp_pure_le _ _ _ := PartialOrder.rel_refl
-  wp_bind_le x _ _ _ := by cases x <;> exact PartialOrder.rel_refl
+  wp_pure_le _ _ _ := by
+    simp only [WP.wp, WP.trans, PredTrans.apply_mk] <;> exact PartialOrder.rel_refl
+  wp_bind_le x _ _ _ := by
+    simp only [WP.wp, WP.trans, PredTrans.apply_mk]
+    cases x <;> exact id
 
 /-- `EStateM ε σ` is exact. -/
 instance instEStateM {ε σ : Type} : WPMonadExact (EStateM ε σ) where
-  wp_pure_le _ _ _ := PartialOrder.rel_refl
+  wp_pure_le _ _ _ := by
+    simp only [WP.wp, WP.trans, PredTrans.apply_mk] <;> exact PartialOrder.rel_refl
   wp_bind_le x f Q E := by
     intro s
-    simp only [WP.wp, WP.trans, bind, EStateM.bind]
-    cases x s <;> grind
+    simp only [WP.wp, WP.trans, PredTrans.apply_mk]
+    simp only [bind, EStateM.bind]
+    cases x s <;> exact id
 
 section Transformers
 
@@ -124,18 +147,29 @@ variable {m : Type v → Type u} [Monad m] {Pred : Type w} {EPosts : Type w'} [A
 
 /-- `StateT` preserves exactness. -/
 instance instStateT {σ : Type v} : WPMonadExact (StateT σ m) where
-  wp_pure_le x Q E s := wp_pure_le (m := m) (x, s) (fun p => Q p.1 p.2) E
-  wp_bind_le x _ _ _ s := wp_bind_le (x.run s) _ _ _
+  wp_pure_le x Q E s := by
+    rw [StateT.wp_apply_eq]
+    exact wp_pure_le (m := m) (x, s) (fun p => Q p.1 p.2) E
+  wp_bind_le x f Q E s := by
+    simp only [StateT.wp_apply_eq]
+    exact wp_bind_le (m := m) (x.run s) (fun p => (f p.1).run p.2) (fun p => Q p.1 p.2) E
 
 /-- `ReaderT` preserves exactness. -/
 instance instReaderT {ρ : Type v} : WPMonadExact (ReaderT ρ m) where
-  wp_pure_le x Q E r := wp_pure_le (m := m) x (fun a => Q a r) E
-  wp_bind_le x _ _ _ r := wp_bind_le (x.run r) _ _ _
+  wp_pure_le x Q E r := by
+    rw [ReaderT.wp_apply_eq]
+    exact wp_pure_le (m := m) x (fun a => Q a r) E
+  wp_bind_le x f Q E r := by
+    simp only [ReaderT.wp_apply_eq]
+    exact wp_bind_le (m := m) (x.run r) (fun a => (f a).run r) (fun a => Q a r) E
 
 /-- `ExceptT` preserves exactness. -/
 instance instExceptT {ε : Type v} : WPMonadExact (ExceptT ε m) where
-  wp_pure_le x Q E := wp_pure_le (m := m) (Except.ok x) (pushExcept Q E.fst) E.snd
+  wp_pure_le x Q E := by
+    rw [ExceptT.wp_apply_eq]
+    exact wp_pure_le (m := m) (Except.ok x) (pushExcept Q E.fst) E.snd
   wp_bind_le x f Q E := by
+    simp only [ExceptT.wp_apply_eq]
     refine PartialOrder.rel_trans (wp_bind_le (m := m) x.run _ (pushExcept Q E.fst) E.snd) ?_
     apply WP.wp_monotone_post
     intro r
@@ -149,8 +183,11 @@ end Transformers
 instance instOptionT {m : Type v → Type u} [Monad m] {Pred : Type v} {EPosts : Type w'}
     [Assertion Pred] [Assertion EPosts] [WPMonad m Pred EPosts] [WPMonadExact m] :
     WPMonadExact (OptionT m) where
-  wp_pure_le x Q E := wp_pure_le (m := m) (some x) (pushOption Q E.fst) E.snd
+  wp_pure_le x Q E := by
+    rw [OptionT.wp_apply_eq]
+    exact wp_pure_le (m := m) (some x) (pushOption Q E.fst) E.snd
   wp_bind_le x f Q E := by
+    simp only [OptionT.wp_apply_eq]
     refine PartialOrder.rel_trans (wp_bind_le (m := m) x.run _ (pushOption Q E.fst) E.snd) ?_
     apply WP.wp_monotone_post
     intro r

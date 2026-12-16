@@ -449,13 +449,13 @@ theorem le_fwp_of_frames (w : (CVal → Ω) → CE → Ω) (hle : ∀ Q, w Q E �
 /-- The frame closure as a weakest precondition interpretation of `CProg`. It is a definition and
 not an instance, since `CProg` has its own interpretation. -/
 @[instance_reducible] noncomputable def framedWP : WP CProg CVal Ω CE where
-  trans c := ⟨fwp c⟩
-  trans_monotone _ _ _ _ _ hE hQ := fwp_monotone hQ hE
+  trans c := PredTrans.mk (fwp c) fun hQ hE => fwp_monotone hQ hE
 
 /-- Unfolding `framedWP`: its weakest precondition is the frame closure. -/
 theorem framedWP_wp (c : CProg) (Q : CVal → Ω) (E : CE) :
-    (framedWP : WP CProg CVal Ω CE).wp c Q E = fwp c Q E :=
-  rfl
+    (framedWP : WP CProg CVal Ω CE).wp c Q E = fwp c Q E := by
+  show (PredTrans.mk _ _).apply Q E = _
+  rw [PredTrans.apply_mk]
 
 /-- Frame for `swrp` at the framed weakest precondition: a resource separated from a refinement is
 separated from its return relation, with no hypothesis on the program. -/
@@ -464,7 +464,9 @@ theorem swrp_frame_fwp {AVal : Type v'} {A : Type w'} {AE : Type z'} {γ : A →
     sep (@swrp CProg CVal AVal Ω A CE AE _ _ _ framedWP γ eps c a Qr) F ⊑
       @swrp CProg CVal AVal Ω A CE AE _ _ _ framedWP γ eps c a (fun v w => sep (Qr v w) F) :=
   @swrp_frame CProg CVal AVal Ω A CE AE _ _ _ framedWP γ eps eps c a Qr F
-    fun _ _ => fwp_frame F
+    fun _ _ => by
+      simp only [framedWP_wp]
+      exact fwp_frame F
 
 end FrameClosure
 
@@ -489,8 +491,12 @@ since `m` has its own interpretation. -/
 @[instance_reducible] noncomputable def framedWPMonad : WPMonad m Ω CE where
   toLawfulMonad := inferInstance
   toWP _ := framedWP
-  pure_le_wp_pure x Q E := le_fwp_pure x Q E
-  bind_le_wp_bind c f Q E := fwp_bind_le c f Q E
+  pure_le_wp_pure x Q E := by
+    simp only [framedWP_wp]
+    exact le_fwp_pure x Q E
+  bind_le_wp_bind c f Q E := by
+    simp only [framedWP_wp]
+    exact fwp_bind_le c f Q E
 
 end FrameClosureMonadic
 
@@ -551,8 +557,11 @@ variable {CProg : Type u} {CVal : Type v} {CE : Type z} [Assertion CE] [WP CProg
 separation from a frame, with exception postconditions not framed. -/
 theorem fwp_eq_frameClosure (c : CProg) (Q : CVal → Ω) (E : CE) :
     fwp c Q E = ((WP.trans c).frameClosure (opE := FrameOp.ignore) sepFrame).apply Q E := by
+  rw [PredTrans.apply_frameClosure]
   unfold fwp
-  exact congrArg iInf (funext fun F => wand_eq_upperAdjoint F _)
+  congr 1
+  funext F
+  exact wand_eq_upperAdjoint F _
 
 /-- At the framed weakest precondition every program frames every resource under every guard, in
 the sense of `Std.WP.WP.Frames`. -/
@@ -560,7 +569,8 @@ theorem framedWP_frames (x : CProg) (F P : Ω) :
     @WP.Frames CProg CVal Ω CE _ _ framedWP Ω sepFrame FrameOp.ignore _ x F P :=
   @WP.frames_of_frameClosure CProg CVal Ω CE _ _ framedWP Ω sepFrame FrameOp.ignore _
     (fun r r' => sep r' r) sepFrame_comp (fun _ _ _ => rfl) x F P
-    ⟨fun x => WP.trans x, fun x => PredTrans.ext fun Q E => fwp_eq_frameClosure x Q E⟩
+    ⟨fun x => WP.trans x, fun x => PredTrans.ext fun Q E =>
+      (framedWP_wp x Q E).trans (fwp_eq_frameClosure x Q E)⟩
 
 end StdFrame
 
